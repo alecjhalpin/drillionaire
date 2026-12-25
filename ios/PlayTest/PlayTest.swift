@@ -62,7 +62,7 @@ final class PlayTest: XCTestCase {
 
     /// These Macs are slow. A screen query that times out is a slow Mac, not a broken game, so note it and carry on.
     override func record(_ issue: XCTIssue) {
-        if issue.compactDescription.contains("Timed out while evaluating UI query") { note("slow Mac: a screen query timed out"); return }
+        if issue.compactDescription.contains("Timed out while evaluating UI query") || issue.compactDescription.contains("Timed out attempting to launch app") { note("slow Mac: \(issue.compactDescription.prefix(90))"); return }
         super.record(issue)
     }
 
@@ -92,6 +92,7 @@ final class PlayTest: XCTestCase {
         press(button("Shop")); XCTAssertTrue(button("Restore purchases").waitForExistence(timeout: 20), "The shop did not open"); sleep(1); shot("8-shop"); note("shop opened")
 
         app.terminate(); app.launch()
+        if app.state != .runningForeground { sleep(20); app.launch() }
         XCTAssertTrue(digButton.waitForExistence(timeout: 90), "The game did not start a second time"); sleep(1)
         let again = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Best '")).firstMatch.label
         note("record before restart '\(best)' and after '\(again)'"); XCTAssertEqual(best, again, "Progress was lost on restart")

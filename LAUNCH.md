@@ -25,13 +25,15 @@ Before launch, also paste Google's full SKAdNetwork list into `ios/App/App/Info.
 ## 5. Build it
 **With a Mac:** install the latest Xcode and Node 24, then `npm install`, `npm run ios`, `npm run ios:open`. Pick your team under Signing, plug in an iPhone and press Run.
 
-**Without a Mac:** GitHub's Macs do it. Every push compiles the app, plays it on a simulated iPhone and saves screenshots (Actions tab, newest run, Artifacts). To send it to TestFlight, add these repository secrets, then open Actions, ios, Run workflow:
+**Without a Mac:** GitHub's Macs do it. Every push compiles the app. To send it to TestFlight, add these repository secrets, then open Actions, ios, Run workflow and choose **testflight**:
 - `APPLE_TEAM_ID`: developer.apple.com, Membership
 - `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`: App Store Connect, Users and Access, Integrations. Create an Admin key and paste in the whole .p8 file.
 
+Choose **play** instead to have a simulated iPhone play the game and watch a test ad. It takes about 35 minutes, and the screenshots are under Artifacts. These Macs are slow, so if it fails with "timed out", run it again.
+
 Secrets are encrypted and stay hidden even while the repository is public. Never put the .p8 file in the repository itself.
 
-**When you make the repository private:** public repositories get free build time, private ones get a monthly allowance, and Mac time uses it up much faster. If you run short, remove the "Play it on a simulated iPhone" step from `.github/workflows/ios.yml`.
+**When you make the repository private:** public repositories get free build time, private ones get a monthly allowance, and Mac time uses it up much faster. Compiling is short. Use **play** sparingly.
 
 ## 6. Test on a real iPhone before you submit
 Use TestFlight, where purchases are free.

@@ -1,17 +1,24 @@
 # Builds the iPhone app on GitHub's Macs, so you do not need to own one.
-#   Every push:           compiles the app and plays it on a simulated iPhone.
-#   Actions > ios > Run:  builds, signs and uploads to TestFlight.
+#   Every push:                       compiles the app to catch mistakes.
+#   Actions > ios > Run > play:       plays it on a simulated iPhone and saves screenshots (about 35 minutes).
+#   Actions > ios > Run > testflight: builds, signs and uploads to TestFlight.
 # The upload needs four repository secrets, explained in LAUNCH.md step 5.
 name: ios
 on:
   push:
   workflow_dispatch:
+    inputs:
+      what:
+        description: What to do
+        type: choice
+        options: [play, testflight]
+        default: play
 permissions:
   contents: read
 jobs:
   build:
     # The Intel Macs have twice the memory, which the simulated iPhone needs, and are easier to get.
-    runs-on: ${{ github.event_name == 'push' && 'macos-15-intel' || 'macos-latest' }}
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -24,14 +31,14 @@ jobs:
       - run: npm ci
       - run: npm run ios
       - name: Compile
-        if: github.event_name == 'push'
+        if: inputs.what != 'testflight'
         run: xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO build
       - name: Compile the player
-        if: github.event_name == 'push'
+        if: inputs.what == 'play'
         run: xcodebuild -quiet build-for-testing -project ios/PlayTest/PlayTest.xcodeproj -scheme PlayTest -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/pt" ARCHS="$(uname -m)"
       # One heavy job at a time, each with its own time limit: these Macs are small and freeze when overloaded.
       - name: Start a simulated iPhone
-        if: github.event_name == 'push'
+        if: inputs.what == 'play'
         run: |
           set -euo pipefail
           PHONE=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS/.test(k)&&d[k].some(p=>/^iPhone/.test(p.name))).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).pop();const p=d[k].find(p=>/^iPhone \d+e$/.test(p.name))||d[k].find(p=>/^iPhone/.test(p.name));console.error(k,p.name);console.log(p.udid)')
@@ -39,7 +46,7 @@ jobs:
           perl -e 'alarm shift; exec @ARGV' 600 xcrun simctl bootstatus "$PHONE" -b > /dev/null
           xcrun simctl install "$PHONE" "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/App.app"; uptime
       - name: Play it on a simulated iPhone
-        if: github.event_name == 'push'
+        if: inputs.what == 'play'
         run: |
           set -euo pipefail
           OUT="$RUNNER_TEMP/play"; mkdir -p "$OUT"
@@ -57,7 +64,7 @@ jobs:
           play testPlay
           exit $bad
       - name: Copy small screenshots into the log
-        if: always() && github.event_name == 'push'
+        if: always() && inputs.what == 'play'
         run: |
           cd "$RUNNER_TEMP/play" || exit 0
           for f in *.png; do sips -Z 1000 -s format jpeg -s formatOptions 45 "$f" --out "$RUNNER_TEMP/s.jpg" > /dev/null && base64 -i "$RUNNER_TEMP/s.jpg" | fold -w 3000 | sed "s/^/IMG ${f%.png} /"; done
@@ -65,11 +72,11 @@ jobs:
       - name: Save the screenshots
         timeout-minutes: 4
         continue-on-error: true
-        if: always() && github.event_name == 'push'
+        if: always() && inputs.what == 'play'
         uses: actions/upload-artifact@v7
         with: { name: play, path: '${{ runner.temp }}/play', retention-days: 14, if-no-files-found: ignore }
       - name: Archive and upload to TestFlight
-        if: github.event_name == 'workflow_dispatch'
+        if: inputs.what == 'testflight'
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
           KEY_ID: ${{ secrets.ASC_KEY_ID }}
