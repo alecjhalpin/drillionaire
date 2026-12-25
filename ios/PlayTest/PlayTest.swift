@@ -1,5 +1,5 @@
 // Plays the real app on a simulated iPhone. One test is a new player, the other watches a Google test video.
-// GitHub runs this on every push. Screenshots land in the folder named by PLAY_OUT.
+// Started by hand on GitHub (Actions > ios > Run). Screenshots land in the folder named by PLAY_OUT.
 import XCTest
 
 final class PlayTest: XCTestCase {
@@ -42,7 +42,7 @@ final class PlayTest: XCTestCase {
         var out: [(label: String, frame: CGRect)] = [], queue: [XCUIElementSnapshot] = [root]
         while !queue.isEmpty {
             let e = queue.removeFirst(); queue += e.children
-            if e.label.localizedCaseInsensitiveContains(text), e.frame.width > 0 { out.append((e.label, e.frame)) }
+            if text.isEmpty || e.label.localizedCaseInsensitiveContains(text), e.frame.width > 0 { out.append((e.label, e.frame)) }
         }
         return out
     }
@@ -67,7 +67,7 @@ final class PlayTest: XCTestCase {
     }
 
     override func setUp() { continueAfterFailure = false }
-    override func tearDown() { shot("9-last-screen") }
+    override func tearDown() { shot("9-last-screen-\(name.contains("testVideo") ? "video" : "play")") }
 
     /// On a slow Mac the first tap can land before the message has finished appearing, so press until it has gone.
     private func pressContinue() -> Bool {
@@ -118,8 +118,10 @@ final class PlayTest: XCTestCase {
         sleep(4); shot("4-tracking-question"); for _ in 1...2 { point(0.5, 0.3).tap(); sleep(3) }
         sleep(35); shot("5-home-with-banner")
         for n in 1...4 {
-            press(digButton); sleep(14)
-            XCTAssertTrue(button("Finish dig").waitForExistence(timeout: 60), "The dig never ended")
+            press(digButton); sleep(4); shot("5-dig-\(n)"); sleep(10)
+            if !button("Finish dig").waitForExistence(timeout: 60) {
+                shot("5-stuck"); note("on screen: \(find("").map(\.label).filter { !$0.isEmpty }.prefix(40).joined(separator: " | "))"); XCTFail("The dig never ended")
+            }
             let video = button("Half a tank, free")
             if video.exists {
                 shot("6-out-of-fuel"); press(video); note("dig \(n): video opened"); sleep(5); shot("6-video-ad")

@@ -1,6 +1,7 @@
 # Builds the iPhone app on GitHub's Macs, so you do not need to own one.
 #   Every push:                       compiles the app to catch mistakes.
 #   Actions > ios > Run > play:       plays it on a simulated iPhone and saves screenshots (about 35 minutes).
+#   Actions > ios > Run > ads:        only the banner and video part of that, with the phone's own notes about ads.
 #   Actions > ios > Run > testflight: builds, signs and uploads to TestFlight.
 # The upload needs four repository secrets, explained in LAUNCH.md step 5.
 name: ios
@@ -11,7 +12,7 @@ on:
       what:
         description: What to do
         type: choice
-        options: [play, testflight]
+        options: [play, ads, testflight]
         default: play
 permissions:
   contents: read
@@ -34,11 +35,11 @@ jobs:
         if: inputs.what != 'testflight'
         run: xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ONLY_ACTIVE_ARCH=NO ARCHS="$(uname -m)" CODE_SIGNING_ALLOWED=NO build
       - name: Compile the player
-        if: inputs.what == 'play'
+        if: (inputs.what == 'play' || inputs.what == 'ads')
         run: xcodebuild -quiet build-for-testing -project ios/PlayTest/PlayTest.xcodeproj -scheme PlayTest -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/pt" ARCHS="$(uname -m)"
       # One heavy job at a time, each with its own time limit: these Macs are small and freeze when overloaded.
       - name: Start a simulated iPhone
-        if: inputs.what == 'play'
+        if: (inputs.what == 'play' || inputs.what == 'ads')
         run: |
           set -euo pipefail
           PHONE=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS/.test(k)&&d[k].some(p=>/^iPhone/.test(p.name))).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).pop();const p=d[k].find(p=>/^iPhone \d+e$/.test(p.name))||d[k].find(p=>/^iPhone/.test(p.name));console.error(k,p.name);console.log(p.udid)')
@@ -47,7 +48,7 @@ jobs:
           xcrun simctl install "$PHONE" "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/App.app"
           sleep 120; uptime # a freshly started phone is busy for a while
       - name: Play it on a simulated iPhone
-        if: inputs.what == 'play'
+        if: (inputs.what == 'play' || inputs.what == 'ads')
         run: |
           set -euo pipefail
           OUT="$RUNNER_TEMP/play"; mkdir -p "$OUT"
@@ -63,12 +64,14 @@ jobs:
           save = dict(v=1, coins=900, gems=40, planet=0, up=dict(fuel=0, power=1, value=1, magnet=1, crew=0, luck=0), best=80, bestHaul=400, runs=3, layersSeen=2, playSec=0, relics={}, drills=["rusty"], drill="rusty", lastSeen=int(time.time() * 1000))
           os.makedirs(os.path.dirname(sys.argv[1]), exist_ok=True); plistlib.dump({"CapacitorStorage.drillionaire.save.v1": json.dumps(save)}, open(sys.argv[1], "wb"))
           PY
-          play testVideo
+          notes() { perl -e 'alarm shift; exec @ARGV' 240 xcrun simctl spawn "$PHONE" log show --last 20m --style compact --predicate 'process == "App" AND (eventMessage CONTAINS[c] "banner" OR eventMessage CONTAINS[c] "admob" OR eventMessage CONTAINS[c] "<Google" OR eventMessage CONTAINS[c] "rewarded" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "failed to load")' 2>&1 | cut -c1-330 | tail -120 | sed 's/^/PHONE /' || true; }
+          play testVideo; notes
+          if [ "${{ inputs.what }}" = ads ]; then exit $bad; fi
           xcrun simctl uninstall "$PHONE" "$TEST_RUNNER_GAME_ID"; xcrun simctl install "$PHONE" "$APP"
           play testPlay
           exit $bad
       - name: Copy small screenshots into the log
-        if: always() && inputs.what == 'play'
+        if: always() && (inputs.what == 'play' || inputs.what == 'ads')
         run: |
           cd "$RUNNER_TEMP/play" || exit 0
           for f in *.png; do sips -Z 1000 -s format jpeg -s formatOptions 45 "$f" --out "$RUNNER_TEMP/s.jpg" > /dev/null && base64 -i "$RUNNER_TEMP/s.jpg" | fold -w 3000 | sed "s/^/IMG ${f%.png} /"; done
@@ -76,7 +79,7 @@ jobs:
       - name: Save the screenshots
         timeout-minutes: 4
         continue-on-error: true
-        if: always() && inputs.what == 'play'
+        if: always() && (inputs.what == 'play' || inputs.what == 'ads')
         uses: actions/upload-artifact@v7
         with: { name: play, path: '${{ runner.temp }}/play', retention-days: 14, if-no-files-found: ignore }
       - name: Archive and upload to TestFlight
