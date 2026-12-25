@@ -15,17 +15,20 @@ final class PlayTest: XCTestCase {
     private func button(_ text: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch
     }
+    /// Exact, because the Fuel upgrade is labelled "Dig for longer".
+    private var digButton: XCUIElement { app.buttons.matching(NSPredicate(format: "label == 'Dig'")).firstMatch }
+    private var collect: XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Collect'")).firstMatch }
     private func point(_ x: Double, _ y: Double) -> XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
     /// The Dig button never stops pulsing, so tap where it is instead of waiting for it to settle.
     private func press(_ b: XCUIElement) { b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
 
     /// Steers left and right until a sheet appears. Returns what ended the dig.
     private func dig(_ picture: String? = nil) -> String {
-        press(button("Dig")); var step = 0
+        press(digButton); var step = 0
         let end = Date().addingTimeInterval(90)
         while Date() < end {
             if button("Finish dig").exists { return "empty" }
-            if button("Collect").exists { return "results" }
+            if collect.exists { return "results" }
             let xs = [0.25, 0.7, 0.45, 0.8]
             point(xs[step % 4], 0.7).press(forDuration: 0.05, thenDragTo: point(xs[(step + 1) % 4], 0.7)); step += 1
             if step == 2, let p = picture { shot(p) }
@@ -38,11 +41,11 @@ final class PlayTest: XCTestCase {
 
     func testPlay() throws {
         app.launch()
-        XCTAssertTrue(button("Dig").waitForExistence(timeout: 60), "The home screen never appeared")
+        XCTAssertTrue(digButton.waitForExistence(timeout: 60), "The home screen never appeared")
         sleep(2); shot("1-home")
 
         XCTAssertEqual(dig("2-first-dig"), "results", "The first dig should go straight to the results")
-        sleep(1); shot("3-first-result"); press(button("Collect")); note("first dig finished")
+        sleep(1); shot("3-first-result"); press(collect); note("first dig finished")
 
         let refuse = springboard.alerts.buttons["Ask App Not to Track"]
         if refuse.waitForExistence(timeout: 30) { shot("4-tracking-prompt"); refuse.tap(); note("tracking prompt shown and refused") } else { note("tracking prompt NOT shown") }
@@ -60,10 +63,10 @@ final class PlayTest: XCTestCase {
                 }
                 watched = button("Pause").exists; shot("7-after-video"); note("video finished, digging again: \(watched)")
                 XCTAssertTrue(watched, "The dig did not resume after the video")
-                let more = Date().addingTimeInterval(60); while Date() < more, !button("Collect").exists { sleep(1) }
+                let more = Date().addingTimeInterval(60); while Date() < more, !collect.exists { sleep(1) }
             } else if end == "empty" { note("dig \(n): no video on offer"); press(button("Finish dig")) }
-            XCTAssertTrue(button("Collect").waitForExistence(timeout: 15), "No results after the dig")
-            press(button("Collect")); XCTAssertTrue(button("Museum").waitForExistence(timeout: 15), "Did not return home"); sleep(2)
+            XCTAssertTrue(collect.waitForExistence(timeout: 15), "No results after the dig")
+            press(collect); XCTAssertTrue(button("Museum").waitForExistence(timeout: 15), "Did not return home"); sleep(2)
         }
         note("rewarded video tested: \(watched)")
         sleep(4); shot("8-home-with-banner")
@@ -73,7 +76,7 @@ final class PlayTest: XCTestCase {
         XCTAssertTrue(button("Restore purchases").exists, "The shop did not open")
 
         app.terminate(); app.launch()
-        XCTAssertTrue(button("Dig").waitForExistence(timeout: 60), "The game did not start a second time"); sleep(2)
+        XCTAssertTrue(digButton.waitForExistence(timeout: 60), "The game did not start a second time"); sleep(2)
         let again = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Best '")).firstMatch.label
         note("saved record before '\(best)' after '\(again)'"); XCTAssertEqual(best, again, "Progress was lost on restart")
     }

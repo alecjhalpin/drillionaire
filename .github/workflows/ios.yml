@@ -18,21 +18,32 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm run ios
+      - name: Start a simulated iPhone
+        if: github.event_name == 'push'
+        run: |
+          PHONE=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS/.test(k)&&d[k].some(p=>/^iPhone/.test(p.name))).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).pop();const p=d[k].find(p=>/^iPhone \d+ Pro$/.test(p.name))||d[k].find(p=>/^iPhone/.test(p.name));console.error(k,p.name);console.log(p.udid)')
+          echo "$PHONE" > "$RUNNER_TEMP/phone"; xcrun simctl boot "$PHONE"
       - name: Compile
         if: github.event_name == 'push'
         run: xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ONLY_ACTIVE_ARCH=NO ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
       - name: Play it on a simulated iPhone
         if: github.event_name == 'push'
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: |
           set -euo pipefail
           OUT="$RUNNER_TEMP/play"; mkdir -p "$OUT"
           cp ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved "$OUT/" || true
-          PHONE=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS/.test(k)&&d[k].some(p=>/^iPhone/.test(p.name))).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).pop();const p=d[k].find(p=>/^iPhone \d+ Pro$/.test(p.name))||d[k].find(p=>/^iPhone/.test(p.name));console.error(k,p.name);console.log(p.udid)')
-          xcrun simctl boot "$PHONE"; xcrun simctl bootstatus "$PHONE" -b > /dev/null
+          PHONE=$(cat "$RUNNER_TEMP/phone")
+          xcrun simctl bootstatus "$PHONE" -b > /dev/null
           xcrun simctl install "$PHONE" "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/App.app"
           export TEST_RUNNER_PLAY_OUT="$OUT" TEST_RUNNER_GAME_ID="$(node -p 'require("./capacitor.config.json").appId')"
-          xcodebuild test -project ios/PlayTest/PlayTest.xcodeproj -scheme PlayTest -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/pt"
+          xcodebuild test -project ios/PlayTest/PlayTest.xcodeproj -scheme PlayTest -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/pt" -collect-test-diagnostics never
+      - name: Copy small screenshots into the log
+        if: always() && github.event_name == 'push'
+        run: |
+          cd "$RUNNER_TEMP/play" || exit 0
+          for f in *.png; do sips -Z 1000 -s format jpeg -s formatOptions 45 "$f" --out "$RUNNER_TEMP/s.jpg" > /dev/null && base64 -i "$RUNNER_TEMP/s.jpg" | fold -w 3000 | sed "s/^/IMG ${f%.png} /"; done
+          [ -f Package.resolved ] && sed 's/^/RESOLVED /' Package.resolved
       - name: Save the screenshots
         if: always() && github.event_name == 'push'
         uses: actions/upload-artifact@v7
