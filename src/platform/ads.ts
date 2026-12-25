@@ -10,7 +10,7 @@ let started = false, live = false, lastFull = 0, rewardReady = false, interReady
 let rewardWait: ((ok: boolean) => void) | null = null, earned = false, interWait: (() => void) | null = null;
 export let privacyChoices = false;
 /** The game pauses and mutes itself around full-screen ads through these. */
-export const hooks = { open: () => {}, close: () => {}, banner: (_px: number) => {} };
+export const hooks = { open: () => {}, close: () => {}, banner: (_px: number) => {}, home: async () => {} };
 
 const retry = { r: 0, i: 0 };
 const later = (k: 'r' | 'i', f: () => void) => setTimeout(f, Math.min(64, 2 ** ++retry[k]) * 1000);
@@ -23,6 +23,7 @@ export async function startAds() {
   if (!isApp) { live = true; return; }
   try {
     let info = await AdMob.requestConsentInfo();
+    await hooks.home(); // on a slow connection the next dig may have started: never ask in the middle of it
     if (info.isConsentFormAvailable && info.status === 'REQUIRED') info = await AdMob.showConsentForm();
     privacyChoices = String(info.privacyOptionsRequirementStatus) === 'REQUIRED';
     if (!info.canRequestAds) { started = false; return; }

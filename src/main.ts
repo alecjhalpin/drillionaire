@@ -60,7 +60,7 @@ async function settle(r: Run) {
   if (!core) await Ads.interstitial(); // never interrupt the big win
   run = null; UI.mode('home'); UI.setCoins(S.coins - r.coins * mult); UI.rollFreeUpgrade(); UI.refresh(); UI.setCoins(S.coins - r.coins * mult); UI.rollCoins(S.coins); A.play.coins(8); void Ads.banner(true);
   $('#stage').classList.toggle('teachup', S.runs <= 2); busy = false;
-  if (firstRun || S.runs % 5 === 0) void Ads.startAds().then(() => { UI.refresh(); void Ads.banner(true); });
+  void Ads.startAds().then(() => { UI.refresh(); void Ads.banner(!playing); });
   if (core) { UI.toast(`+${C.CORE_GEMS} gems. Next planet unlocked!`); setTimeout(askForReview, 1500); }
 }
 function flyOn() {
@@ -98,6 +98,7 @@ async function boot() {
   $('#dig').onclick = startDig; $('#gear').onclick = () => { A.unlock(); A.play.tap(); UI.settings(); }; $('#pause').onclick = () => { void pauseGame(); }; $('#gems').onclick = $('#b-noads').onclick = () => { A.unlock(); A.play.tap(); UI.shop(); }; $('#b-gift').onclick = () => { A.unlock(); A.play.tap(); UI.gift(); };
   const open = { shop: UI.shop, garage: UI.garage, museum: UI.museum, quests: UI.quests }; document.querySelectorAll<HTMLElement>('nav [data-sheet]').forEach(b => { b.onclick = () => { A.unlock(); A.play.tap(); open[b.dataset.sheet as keyof typeof open](); }; });
 
+  Ads.hooks.home = async () => { while (playing || busy) await wait(250); };
   Ads.hooks.open = () => { adOpen = true; A.pause(true); }; Ads.hooks.close = () => { adOpen = false; A.pause(false); };
   Ads.hooks.banner = px => { $('#stage').style.setProperty('--ad', `${px ? px + 6 : 0}px`); let d = document.querySelector('.demo-banner'); if (!isApp && px && !d) { d = document.createElement('div'); d.className = 'demo-banner'; d.textContent = 'Banner ad goes here in the app'; $('#stage').append(d); } if (!px) d?.remove(); requestAnimationFrame(measure); };
   Store.hooks.changed = () => { UI.refresh(); void Ads.banner(!playing); }; void Store.startStore().then(UI.refresh);

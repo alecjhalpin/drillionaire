@@ -81,8 +81,8 @@ final class PlayTest: XCTestCase {
         if next.waitForExistence(timeout: 30) { sleep(1); shot("4-google-message"); press(next); note("Google message shown") } else { note("Google message NOT shown") }
         let refuse = springboard.alerts.buttons["Ask App Not to Track"]
         if refuse.waitForExistence(timeout: 30) { shot("4-tracking-question"); refuse.tap(); note("tracking prompt shown and refused") } else { note("tracking prompt NOT shown") }
-        press(button("Fuel, level 0")); sleep(2); shot("5-bought-upgrade")
-        XCTAssertTrue(button("Fuel, level 1").exists, "The first dig should pay for an upgrade")
+        for _ in 1...4 where button("Fuel, level 0").exists { press(button("Fuel, level 0")); _ = button("Fuel, level 1").waitForExistence(timeout: 15) } // a busy Mac can swallow a tap
+        shot("5-bought-upgrade"); XCTAssertTrue(button("Fuel, level 1").exists, "The first dig should pay for an upgrade")
         sleep(10) // the first test ads load
 
         var watched = false

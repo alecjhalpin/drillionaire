@@ -24,6 +24,11 @@ const tests = {
     const c = await g.S('S.coins'); ok(c >= 90, `first dig should afford an upgrade, got ${c}`); ok(await g.S("Object.keys(S.relics).length") >= 0, 'relics'); await g.tap('#up-fuel'); eq(await g.S('S.up.fuel'), 1, 'fuel level'); eq(await g.S('S.coins'), c - 90, 'coins after buying');
     await g.p.reload(); await g.p.waitForFunction(() => window.__game); eq(await g.S('[S.up.fuel,S.runs]'), [1, 1], 'after reload'); return g;
   },
+  async 'nothing shows until the game is ready'() {
+    const c = await browser.newContext({ viewport: { width: 393, height: 852 } }), p = await c.newPage(); p.errors = []; let go; const held = new Promise(r => { go = r; });
+    const html = (await (await c.request.get(url)).text()); await p.route(url, async r => { await r.fulfill({ contentType: 'text/html', body: html.replace(/<script type="module"[\s\S]*?<\/script>/, '') }); go(); });
+    await p.goto(url); await held; eq(await p.locator('#dig').isVisible(), false, 'Dig hidden before start'); await p.unroute(url); await p.goto(url); await p.waitForSelector('#dig', { state: 'visible' }); return { p };
+  },
   async 'a clumsy first dig still pays for two upgrades'() {
     const g = await game(); await g.p.evaluate(() => { setInterval(() => { const G = window.__game; if (G.playing && G.run) G.run.coins = 0; }, 5); }); await g.dig(); ok((await g.p.innerText('#sheets')).includes('first-dig bonus'), 'bonus is shown');
     await g.p.waitForTimeout(900); await g.p.screenshot({ path: process.env.SHOT || '/dev/null', type: 'png' }).catch(() => {}); await g.tap('#res-ok'); await g.p.waitForSelector('[data-mode=home]'); eq(await g.S('S.coins'), 200, 'topped up'); await g.tap('#up-fuel'); await g.tap('#up-power'); eq(await g.S('[S.up.fuel,S.up.power,S.coins]'), [1, 1, 0], 'both bought');

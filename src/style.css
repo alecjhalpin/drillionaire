@@ -19,6 +19,7 @@ b,.btn,h2{font-family:"Lilita One",Nunito,ui-rounded,sans-serif;font-weight:400;
 .round{width:40px;height:40px;border-radius:50%;background:var(--cream);border:3px solid var(--ink);display:grid;place-items:center;margin-left:auto}
 .round .ic{width:24px;height:24px}.round::after{content:"";position:absolute;width:48px;height:48px}
 #pause{display:none;background:var(--soil2)}
+[data-mode=boot]>*{visibility:hidden}/* plain sky until the game is ready, so a slow phone never shows half a menu */
 [data-mode=dig] #gear,[data-mode=dig] #gems{display:none}[data-mode=dig] #pause{display:grid}
 @keyframes bump{50%{transform:scale(1.09)}}
 
