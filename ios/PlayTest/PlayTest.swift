@@ -74,8 +74,9 @@ final class PlayTest: XCTestCase {
         let next = button("Continue")
         guard next.waitForExistence(timeout: 60) else { return false }
         for _ in 1...5 {
-            sleep(3); if springboard.alerts.firstMatch.exists || !next.exists { break }
-            shot("4-google-message"); press(next); sleep(4)
+            sleep(3); if springboard.alerts.firstMatch.exists { break }
+            guard let f = find("Continue").last?.frame else { break } // the position from one look, because the message may vanish at any moment
+            shot("4-google-message"); tap(f); sleep(4)
         }
         return true
     }
@@ -109,13 +110,10 @@ final class PlayTest: XCTestCase {
         XCTAssertTrue(button("Fuel, level 1").exists, "The upgrade was lost on restart")
     }
 
-    /// A returning player (the build script puts a saved game in place first): watch a refuel video, close it, keep digging.
+    /// A returning player (tools/play.sh puts a saved game in place and answers the privacy questions first): watch a refuel video, close it, keep digging.
     func testVideo() throws {
         app.launch()
         XCTAssertTrue(digButton.waitForExistence(timeout: 90), "The home screen never appeared")
-        note(pressContinue() ? "Google message answered" : "Google message NOT shown")
-        // Touching the app makes the test tool dismiss Apple's tracking question by itself.
-        sleep(4); shot("4-tracking-question"); for _ in 1...2 { point(0.5, 0.3).tap(); sleep(3) }
         sleep(35); shot("5-home-with-banner")
         for n in 1...4 {
             press(digButton); sleep(4); shot("5-dig-\(n)"); sleep(10)
