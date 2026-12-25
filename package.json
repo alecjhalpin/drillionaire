@@ -1,0 +1,43 @@
+{
+  "name": "drillionaire",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "build:web": "tsc --noEmit && vite build --mode single",
+    "sim": "node tools/sim.ts",
+    "test": "node tools/e2e.mjs",
+    "ios": "npm run build && cap sync ios",
+    "ios:open": "cap open ios",
+    "test:native": "node tools/native.mjs",
+    "art": "node tools/art.mjs",
+    "setup": "node tools/setup.mjs"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "^9.1.2",
+    "@capacitor-community/in-app-review": "^9.0.0",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/preferences": "^9.0.3",
+    "@capacitor/splash-screen": "^9.0.3",
+    "@capgo/native-purchases": "^9.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@fontsource/lilita-one": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

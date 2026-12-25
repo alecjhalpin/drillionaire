@@ -1,0 +1,25 @@
+const L = '#2b1610';
+const svg = (body: string) => `<svg viewBox="0 0 48 48" aria-hidden="true" stroke="${L}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
+export const I = {
+  coin: svg(`<circle cx="24" cy="24" r="19" fill="#ffc21f"/><circle cx="24" cy="24" r="12.5" fill="#ffd968" stroke="#d98a06" stroke-width="2.5"/><path d="M17 18h14l-7 14z" fill="#fff5c4" stroke="none"/>`),
+  gem: svg(`<path d="M13 8h22l9 12-20 22L4 20z" fill="#ff5fb0"/><path d="M13 8l-9 12h12zM16 20h16l-8 22z" fill="#ff9dd0" stroke="none"/><path d="M13 8h22l9 12-20 22L4 20zM4 20h40M16 20l8 22 8-22-8-12z" fill="none" stroke-width="2.2"/>`),
+  fuel: svg(`<path d="M9 14h22v29H9z" fill="#f0443a"/><path d="M13 14V7h10v7" fill="none"/><path d="M31 9l7 5v20a4 4 0 0 1-7 0" fill="none"/><path d="M20 20c5 6 6 8 6 11a6 6 0 0 1-12 0c0-3 1-5 6-11z" fill="#fff3d6" stroke-width="2.2"/>`),
+  power: svg(`<path d="M8 6h32v9H8z" fill="#ffb81f"/><path d="M10 15h28c-1 11-7 21-14 28C17 36 11 26 10 15z" fill="#d5dde1"/><path d="M11 21l25-3M14 29l20-4M18 36l12-3" fill="none"/>`),
+  value: svg(`<path d="M6 42V22l10 7v-7l10 7v-7l16 9v11z" fill="#ff8f3d"/><path d="M31 23V7h7v20" fill="#d9603a"/><path d="M13 35h5M24 35h5M35 35h1" fill="none"/>`),
+  magnet: svg(`<path d="M8 8h11v17a5 5 0 0 0 10 0V8h11v17a16 16 0 0 1-32 0z" fill="#f0443a"/><path d="M8 8h11v8H8zM29 8h11v8H29z" fill="#fff"/>`),
+  crew: svg(`<path d="M9 43c0-10 6-14 15-14s15 4 15 14z" fill="#3b9ad1"/><circle cx="24" cy="23" r="9" fill="#f7bf92"/><path d="M12 19C12 9 18 6 24 6s12 3 12 13z" fill="#ffc72c"/><path d="M9 19h30" fill="none"/><circle cx="24" cy="12" r="3" fill="#fff6c8" stroke-width="2"/>`),
+  luck: svg(`<path d="M24 24c-4-9-16-9-16-1 0 7 10 6 16 1zM24 24c9-4 9-16 1-16-7 0-6 10-1 16zM24 24c4 9 16 9 16 1 0-7-10-6-16-1zM24 24c-9 4-9 16-1 16 7 0 6-10 1-16z" fill="#35c65a"/><path d="M24 24c4 8 6 12 11 18" fill="none"/>`),
+  play: svg(`<rect x="4" y="9" width="40" height="30" rx="7" fill="#fff"/><path d="M19 16l13 8-13 8z" fill="${L}" stroke-width="2"/>`),
+  shop: svg(`<path d="M7 20h34v23H7z" fill="#fff0cf"/><path d="M5 8h38l2 12a5 5 0 0 1-10 0 5 5 0 0 1-11 0 5 5 0 0 1-11 0 5 5 0 0 1-10 0z" fill="#f0443a"/><path d="M27 28h9v15h-9z" fill="#3b9ad1"/><path d="M12 28h9v7h-9z" fill="#ffd968"/>`),
+  garage: svg(`<path d="M5 20L24 6l19 14v23H5z" fill="#ffb81f"/><path d="M12 24h24v19H12z" fill="#d5dde1"/><path d="M12 30h24M12 36h24" fill="none"/>`),
+  museum: svg(`<path d="M5 19L24 6l19 13z" fill="#ff9d3b"/><path d="M8 19h32v18H8z" fill="#fff0cf"/><path d="M14 20v16M24 20v16M34 20v16" stroke-width="5" stroke="#c98d5c"/><path d="M5 37h38v6H5z" fill="#ff9d3b"/>`),
+  quests: svg(`<path d="M9 7h30v36H9z" fill="#fff0cf"/><path d="M17 4h14v7H17z" fill="#c98d5c"/><path d="M15 20l3 3 5-6M15 32l3 3 5-6" fill="none" stroke="#1fa346"/><path d="M28 21h6M28 33h6" fill="none"/>`),
+  gift: svg(`<path d="M7 21h34v22H7z" fill="#f0443a"/><path d="M4 13h40v9H4z" fill="#ff6a5c"/><path d="M20 13h8v30h-8z" fill="#ffd968"/><path d="M24 13C12 13 12 3 18 4c4 1 6 9 6 9s2-8 6-9c6-1 6 9-6 9z" fill="#ffd968"/>`),
+  noads: svg(`<rect x="4" y="11" width="40" height="26" rx="6" fill="#fff"/><path d="M12 30l4-12 4 12M13.500 26h5M25 18v12c9 1 9-13 0-12z" fill="none"/><path d="M7 42L41 6" stroke="${L}" stroke-width="9"/><path d="M7 42L41 6" stroke="#f0443a" stroke-width="5"/>`),
+  gear: svg(`<path d="M20 5h8l1 6 5 2 5-3 5 6-4 5 1 5 5 3-3 7-6-1-4 4 1 5-7 2-4-5h-4l-4 5-7-3 1-6-3-4-6 0-1-8 6-2 1-5-3-5 5-5 5 3 4-2z" fill="#d5dde1"/><circle cx="24" cy="24" r="6.500" fill="#6b3c20"/>`),
+  pause: svg(`<path d="M13 9h8v30h-8zM27 9h8v30h-8z" fill="#fff"/>`),
+  lock: svg(`<path d="M15 21v-6a9 9 0 0 1 18 0v6" fill="none" stroke-width="5"/><rect x="9" y="21" width="30" height="21" rx="5" fill="#d5dde1"/>`),
+  rocket: svg(`<path d="M24 4c9 7 11 17 8 28H16C13 21 15 11 24 4z" fill="#fff0cf"/><path d="M16 24l-8 9 1 7 8-6M32 24l8 9-1 7-8-6" fill="#f0443a"/><circle cx="24" cy="19" r="5" fill="#8fdcff"/><path d="M19 34l5 10 5-10z" fill="#ff9d1f"/>`),
+  close: svg(`<path d="M13 13l22 22M35 13L13 35" stroke-width="6"/>`),
+  check: svg(`<path d="M10 25l10 10 18-22" fill="none" stroke-width="7"/>`),
+};

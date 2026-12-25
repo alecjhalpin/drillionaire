@@ -1,0 +1,11 @@
+{
+  "appId": "com.example.drillionaire",
+  "appName": "Drillionaire",
+  "webDir": "dist",
+  "backgroundColor": "#4cc3e6",
+  "ios": { "contentInset": "never", "scrollEnabled": false, "preferredContentMode": "mobile" },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": false, "backgroundColor": "#4cc3e6" },
+    "NativePurchases": { "autoFinishTransactions": false }
+  }
+}

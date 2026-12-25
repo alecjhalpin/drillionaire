@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drillionaire</title>
+<meta name="claude:search" content="Drillionaire is a playable one-thumb digging game. Steer a cartoon drill through the ground, grab ore, dodge boulders, dig up rare relics, then sell the haul to upgrade and go deeper until you crack the planet's core. An idle mining and drill arcade game with a bright, chunky cartoon look. Ads and purchases in this version are labelled stand-ins.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4cc3e6">
+</head>
+<body>
+<div id="stage" data-mode="home">
+  <canvas id="game" aria-label="Drillionaire game view"></canvas>
+
+  <header id="top">
+    <div class="pill" id="coins"><span class="ic" data-i="coin"></span><b id="coin-n">0</b></div>
+    <button class="pill" id="gems" aria-label="Get gems"><span class="ic" data-i="gem"></span><b id="gem-n">0</b></button>
+    <button class="round" id="gear" aria-label="Settings"><span class="ic" data-i="gear"></span></button>
+    <button class="round" id="pause" aria-label="Pause"><span class="ic" data-i="pause"></span></button>
+  </header>
+
+  <section id="hud" aria-hidden="true">
+    <div id="fuel"><span class="ic" data-i="fuel"></span><div class="track"><i></i></div></div>
+    <div id="rushrow"><span class="ic" data-i="coin"></span><div id="rush"><i></i><b>Gold Rush</b></div></div>
+    <div id="depth"><b>0 m</b><span></span></div>
+    <div id="rail"><i></i><u></u><em></em></div>
+  </section>
+  <div id="banner-text" aria-live="polite"></div>
+  <div id="hint">Drag left and right to steer</div>
+
+  <section id="home">
+    <div id="sides">
+      <button class="side" id="b-gift"><span class="ic" data-i="gift"></span><small>Gift</small></button>
+      <button class="side" id="b-noads"><span class="ic" data-i="noads"></span><small>No ads</small></button>
+    </div>
+    <div id="panel">
+      <div id="goal"><div><b id="planet"></b><span id="best"></span></div><div class="track"><i></i></div></div>
+      <div id="ups"></div>
+      <nav>
+        <button data-sheet="shop"><span class="ic" data-i="shop"></span><small>Shop</small></button>
+        <button data-sheet="garage"><span class="ic" data-i="garage"></span><small>Garage</small></button>
+        <button id="dig">Dig</button>
+        <button data-sheet="museum"><span class="ic" data-i="museum"></span><small>Museum</small></button>
+        <button data-sheet="quests"><span class="ic" data-i="quests"></span><small>Quests</small></button>
+      </nav>
+    </div>
+  </section>
+  <div id="sheets"></div>
+  <div id="toast" role="status"></div>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
