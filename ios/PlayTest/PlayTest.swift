@@ -69,10 +69,20 @@ final class PlayTest: XCTestCase {
     override func setUp() { continueAfterFailure = false }
     override func tearDown() { shot("9-last-screen") }
 
+    /// On a slow Mac the first tap can land before the message has finished appearing, so press until it has gone.
+    private func pressContinue() -> Bool {
+        let next = button("Continue")
+        guard next.waitForExistence(timeout: 60) else { return false }
+        for _ in 1...5 {
+            sleep(3); if springboard.alerts.firstMatch.exists || !next.exists { break }
+            shot("4-google-message"); press(next); sleep(4)
+        }
+        return true
+    }
+
     /// Google's own message comes first and leads to Apple's tracking question.
     private func answerPrompts() {
-        let next = button("Continue")
-        if next.waitForExistence(timeout: 45) { sleep(1); shot("4-google-message"); press(next); note("Google message shown") } else { note("Google message NOT shown") }
+        note(pressContinue() ? "Google message shown" : "Google message NOT shown")
         let refuse = springboard.alerts.buttons["Ask App Not to Track"]
         if refuse.waitForExistence(timeout: 30) { shot("4-tracking-question"); refuse.tap(); note("tracking question shown and refused") } else { note("tracking question NOT shown") }
     }
@@ -103,7 +113,7 @@ final class PlayTest: XCTestCase {
     func testVideo() throws {
         app.launch()
         XCTAssertTrue(digButton.waitForExistence(timeout: 90), "The home screen never appeared")
-        let next = button("Continue"); if next.waitForExistence(timeout: 60) { sleep(1); press(next); note("Google message answered") }
+        note(pressContinue() ? "Google message answered" : "Google message NOT shown")
         // Touching the app makes the test tool dismiss Apple's tracking question by itself.
         sleep(4); shot("4-tracking-question"); for _ in 1...2 { point(0.5, 0.3).tap(); sleep(3) }
         sleep(35); shot("5-home-with-banner")
