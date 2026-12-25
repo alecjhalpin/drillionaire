@@ -12,7 +12,7 @@ TypeScript and Canvas inside a Capacitor 9 iOS app. AdMob for ads, StoreKit 2 fo
 | `npm run setup` | Apply your IDs from `ids.json` |
 | `npm run ios` | Build and copy into the Xcode project |
 | `npm run sim` | Simulated players dig through three planets and report the pacing |
-| `npm run build:web && npm test` | Browser tests of the game, saves, ads and shop |
+| `npm test` | Browser tests of the game, saves, ads and shop |
 | `npm run test:native` | Tests the AdMob and StoreKit code against a fake iPhone bridge |
 | `npm run art` | Re-render icon, splash and App Store screenshots |
 

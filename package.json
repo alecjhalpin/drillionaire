@@ -9,10 +9,10 @@
     "build": "tsc --noEmit && vite build",
     "build:web": "tsc --noEmit && vite build --mode single",
     "sim": "node tools/sim.ts",
-    "test": "node tools/e2e.mjs",
+    "test": "npm run -s build:web && node tools/e2e.mjs",
     "ios": "npm run build && cap sync ios",
     "ios:open": "cap open ios",
-    "test:native": "node tools/native.mjs",
+    "test:native": "npm run -s build:web && node tools/native.mjs",
     "art": "node tools/art.mjs",
     "setup": "node tools/setup.mjs"
   },

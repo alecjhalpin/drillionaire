@@ -19,7 +19,7 @@ jobs:
   build:
     # The Intel Macs have twice the memory, which the simulated iPhone needs, and are easier to get.
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -56,7 +56,8 @@ jobs:
           PHONE=$(cat "$RUNNER_TEMP/phone"); APP="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/App.app"; bad=0
           run() { perl -e 'alarm shift; exec @ARGV' 1020 xcodebuild test-without-building -project ios/PlayTest/PlayTest.xcodeproj -scheme PlayTest -only-testing:"PlayTest/PlayTest/$1" -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/pt" -collect-test-diagnostics never 2>&1 | tee "$RUNNER_TEMP/$1.log"; }
           # A second go only when the test never began, which means the phone was not ready. A real failure is not retried.
-          play() { run "$1" && return; grep -q "Test Case.*started" "$RUNNER_TEMP/$1.log" && { bad=1; return; }; echo "PLAYTEST $1 never started, trying once more"; sleep 60; run "$1" || bad=1; }
+          play() { run "$1" && return; grep -q "Test Case.*started" "$RUNNER_TEMP/$1.log" && { bad=1; return; }; echo "PLAYTEST $1 never started, restarting the phone and trying once more"; restart; run "$1" || bad=1; }
+          restart() { xcrun simctl shutdown "$PHONE" || true; xcrun simctl boot "$PHONE" || true; perl -e 'alarm shift; exec @ARGV' 600 xcrun simctl bootstatus "$PHONE" -b > /dev/null || true; sleep 120; }
           python3 - "$(xcrun simctl get_app_container "$PHONE" "$TEST_RUNNER_GAME_ID" data)/Library/Preferences/$TEST_RUNNER_GAME_ID.plist" <<'PY'
           import json, os, plistlib, sys, time
           save = dict(v=1, coins=900, gems=40, planet=0, up=dict(fuel=0, power=1, value=1, magnet=1, crew=0, luck=0), best=80, bestHaul=400, runs=3, layersSeen=2, playSec=0, relics={}, drills=["rusty"], drill="rusty", lastSeen=int(time.time() * 1000))

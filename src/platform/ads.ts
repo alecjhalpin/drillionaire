@@ -6,16 +6,24 @@ import { mockAd } from './mock.ts';
 
 const adFree = () => S.noAds || S.pass;
 const T = ADS.useTestAds;
-let started = false, live = false, lastFull = 0, rewardReady = false, interReady = false, bannerWanted = false, bannerMade = false, bannerBusy = false;
+let started = false, live = false, lastFull = 0, rewardReady = false, interReady = false, bannerWanted = false, bannerBusy = false;
+let bannerAt: 'none' | 'loading' | 'ready' | 'made' = 'none';
 let rewardWait: ((ok: boolean) => void) | null = null, earned = false, interWait: (() => void) | null = null;
 export let privacyChoices = false;
 /** The game pauses and mutes itself around full-screen ads through these. */
 export const hooks = { open: () => {}, close: () => {}, banner: (_px: number) => {}, home: async () => {} };
 
-const retry = { r: 0, i: 0 };
-const later = (k: 'r' | 'i', f: () => void) => setTimeout(f, Math.min(64, 2 ** ++retry[k]) * 1000);
+const retry = { r: 0, i: 0, b: 0 };
+const later = (k: 'r' | 'i' | 'b', f: () => void) => setTimeout(f, Math.min(64, 2 ** ++retry[k]) * 1000);
 function loadReward() { if (live) AdMob.prepareRewardVideoAd({ adId: ADS.rewarded, isTesting: T }).then(() => { rewardReady = true; retry.r = 0; }, () => later('r', loadReward)); }
 function loadInter() { if (live && !adFree()) AdMob.prepareInterstitial({ adId: ADS.interstitial, isTesting: T }).then(() => { interReady = true; retry.i = 0; }, () => later('i', loadInter)); }
+
+const BANNER = { adId: ADS.banner, isTesting: T, adSize: BannerAdSize.ADAPTIVE_BANNER, position: BannerAdPosition.BOTTOM_CENTER, margin: 0 };
+/** Loads out of sight first: the plugin puts a banner on screen the moment it arrives, which could be on top of a dig. */
+function loadBanner() {
+  if (!live || adFree() || bannerAt !== 'none') return; bannerAt = 'loading';
+  AdMob.prepareBanner(BANNER).then(() => { bannerAt = 'ready'; retry.b = 0; void banner(bannerWanted); }, () => { bannerAt = 'none'; later('b', loadBanner); });
+}
 
 /** Runs after the first dig, so the consent and tracking prompts are not the first thing a new player sees. */
 export async function startAds() {
@@ -37,6 +45,8 @@ export async function startAds() {
     await AdMob.addListener(InterstitialAdPluginEvents.Dismissed, shut);
     await AdMob.addListener(InterstitialAdPluginEvents.FailedToShow, shut);
     await AdMob.addListener(BannerAdPluginEvents.SizeChanged, s => hooks.banner(bannerWanted ? s.height : 0));
+    // A refresh that fails takes the banner away for good, so start over with a new one.
+    await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, () => { if (bannerAt === 'made') { bannerAt = 'none'; later('b', loadBanner); } });
     live = true; loadReward(); loadInter(); void banner(bannerWanted);
   } catch { started = false; /* offline or consent service down: try again after the next dig */ }
 }
@@ -76,7 +86,8 @@ export async function banner(show: boolean) {
   if (!isApp) { hooks.banner(bannerWanted && live ? 50 : 0); return; }
   if (!live || bannerBusy) return; bannerBusy = true; const want = bannerWanted;
   try {
-    if (want) { if (bannerMade) await AdMob.resumeBanner(); else { await AdMob.showBanner({ adId: ADS.banner, isTesting: T, adSize: BannerAdSize.ADAPTIVE_BANNER, position: BannerAdPosition.BOTTOM_CENTER, margin: 0 }); bannerMade = true; } }
-    else if (bannerMade) { if (adFree()) { await AdMob.removeBanner(); bannerMade = false; } else await AdMob.hideBanner(); hooks.banner(0); }
-  } catch { /* no fill */ } finally { bannerBusy = false; if (want !== bannerWanted) void banner(bannerWanted); }
+    if (want) { if (bannerAt === 'made') await AdMob.resumeBanner(); else if (bannerAt === 'ready') { bannerAt = 'made'; await AdMob.showBanner(BANNER); } else loadBanner(); }
+    else if (adFree()) { if (bannerAt === 'made' || bannerAt === 'ready') { bannerAt = 'none'; await AdMob.removeBanner(); } hooks.banner(0); }
+    else if (bannerAt === 'made') { await AdMob.hideBanner(); hooks.banner(0); }
+  } catch { /* the banner went away: the listener above loads another */ } finally { bannerBusy = false; if (want !== bannerWanted) void banner(bannerWanted); }
 }
