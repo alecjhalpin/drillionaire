@@ -51,11 +51,12 @@ async function ending() {
 async function settle(r: Run) {
   UI.mode('over'); const firstRun = S.runs === 0, fresh = new Set<string>();
   for (const f of r.found) { const k = (S.relics[f.relic.id] ??= [0, 0, 0]); if (!k[f.variant]) fresh.add(`${f.relic.id}${f.variant}`); k[f.variant]++; }
+  const bonus = firstRun ? Math.max(0, C.FIRST_DIG_MIN - r.coins) : 0; r.coins += bonus;
   const record = r.y > S.best + 0.5; S.best = Math.max(S.best, r.y); S.bestHaul = Math.max(S.bestHaul, r.coins); S.runs++; S.playSec += r.time + 8; S.gems += r.gems; UI.bankMissions(r);
   const core = r.over === 'core'; if (core && !S.coreCracked) { S.coreCracked = true; S.gems += C.CORE_GEMS; }
   // Bank the plain haul before showing anything, so closing the app here never loses it.
   S.coins += r.coins; await writeSave();
-  const mult = await UI.results(r, { record, fresh, firstRun }); S.coins += r.coins * (mult - 1); void writeSave();
+  const mult = await UI.results(r, { record, fresh, firstRun, bonus }); S.coins += r.coins * (mult - 1); void writeSave();
   if (!core) await Ads.interstitial(); // never interrupt the big win
   run = null; UI.mode('home'); UI.setCoins(S.coins - r.coins * mult); UI.rollFreeUpgrade(); UI.refresh(); UI.setCoins(S.coins - r.coins * mult); UI.rollCoins(S.coins); A.play.coins(8); void Ads.banner(true);
   $('#stage').classList.toggle('teachup', S.runs <= 2); busy = false;

@@ -47,9 +47,14 @@ final class PlayTest: XCTestCase {
         XCTAssertEqual(dig("2-first-dig"), "results", "The first dig should go straight to the results")
         sleep(1); shot("3-first-result"); press(collect); note("first dig finished")
 
+        // Google's own message comes first and leads to Apple's tracking question.
+        let next = button("Continue")
+        if next.waitForExistence(timeout: 30) { sleep(1); shot("4-google-message"); press(next); note("Google message shown") } else { note("Google message NOT shown") }
         let refuse = springboard.alerts.buttons["Ask App Not to Track"]
-        if refuse.waitForExistence(timeout: 30) { shot("4-tracking-prompt"); refuse.tap(); note("tracking prompt shown and refused") } else { note("tracking prompt NOT shown") }
-        sleep(12) // the first test ads load
+        if refuse.waitForExistence(timeout: 30) { shot("4-tracking-question"); refuse.tap(); note("tracking prompt shown and refused") } else { note("tracking prompt NOT shown") }
+        press(button("Fuel, level 0")); sleep(2); shot("5-bought-upgrade")
+        XCTAssertTrue(button("Fuel, level 1").exists, "The first dig should pay for an upgrade")
+        sleep(10) // the first test ads load
 
         var watched = false
         for n in 1...5 where !watched {

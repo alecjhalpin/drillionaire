@@ -157,6 +157,7 @@ export const DAILY = [
   { gems: 5 }, { hauls: 2 }, { gems: 10 }, { hauls: 4 }, { gems: 15 }, { hauls: 6 }, { gems: 50 },
 ] as { gems?: number; hauls?: number }[];
 export const FREE_GEMS = { gems: 5, perDay: 5 };
+export const FIRST_DIG_MIN = 200;   // a clumsy first dig is topped up to this, enough for two upgrades
 export const REFUEL = { fraction: 0.5, gems: 10 };
 export const COIN_PACKS = [{ gems: 25, hauls: 3 }, { gems: 90, hauls: 12 }];
 export const LAYER_GEMS = 3;   // first time you ever reach a layer on a planet

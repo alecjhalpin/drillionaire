@@ -24,6 +24,11 @@ const tests = {
     const c = await g.S('S.coins'); ok(c >= 90, `first dig should afford an upgrade, got ${c}`); ok(await g.S("Object.keys(S.relics).length") >= 0, 'relics'); await g.tap('#up-fuel'); eq(await g.S('S.up.fuel'), 1, 'fuel level'); eq(await g.S('S.coins'), c - 90, 'coins after buying');
     await g.p.reload(); await g.p.waitForFunction(() => window.__game); eq(await g.S('[S.up.fuel,S.runs]'), [1, 1], 'after reload'); return g;
   },
+  async 'a clumsy first dig still pays for two upgrades'() {
+    const g = await game(); await g.p.evaluate(() => { setInterval(() => { const G = window.__game; if (G.playing && G.run) G.run.coins = 0; }, 5); }); await g.dig(); ok((await g.p.innerText('#sheets')).includes('first-dig bonus'), 'bonus is shown');
+    await g.p.waitForTimeout(900); await g.p.screenshot({ path: process.env.SHOT || '/dev/null', type: 'png' }).catch(() => {}); await g.tap('#res-ok'); await g.p.waitForSelector('[data-mode=home]'); eq(await g.S('S.coins'), 200, 'topped up'); await g.tap('#up-fuel'); await g.tap('#up-power'); eq(await g.S('[S.up.fuel,S.up.power,S.coins]'), [1, 1, 0], 'both bought');
+    await g.dig(); if (await g.has('#res-ok')) ok(!(await g.p.innerText('#sheets')).includes('first-dig bonus'), 'only once'); return g;
+  },
   async 'refuel ad gives half a tank once, multiplier ad pays out'() {
     const g = await game({ up: { ...base.up, fuel: 0 } }); await g.dig(true); ok(await g.has('#refuel-ad'), 'refuel offered'); await g.tap('#refuel-ad'); await g.closeAd(); await g.p.waitForFunction(() => window.__game.playing); ok(await g.p.evaluate(() => window.__game.run.refuelled), 'refuelled');
     await g.p.waitForSelector('#res-ok'); ok(!(await g.has('#refuel-no')), 'refuel only offered once'); const before = await g.S('S.coins'), haul = await g.p.evaluate(() => window.__game.run.coins); await g.tap('#res-ad'); await g.closeAd(); await g.p.waitForSelector('[data-mode=home]');
