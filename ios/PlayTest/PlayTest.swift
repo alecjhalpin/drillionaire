@@ -132,4 +132,20 @@ final class PlayTest: XCTestCase {
         }
         XCTFail("Google never delivered a test video")
     }
+
+    /// Google's test banner must react to a tap, or it would earn nothing. Test ads may be tapped as often as you like.
+    func testBanner() throws {
+        app.launch()
+        XCTAssertTrue(digButton.waitForExistence(timeout: 90), "The home screen never appeared")
+        // The menu moves up to make room for the banner: about 45 points below the Dig button without one, 110 with one.
+        func gap() -> CGFloat { app.frame.maxY - digButton.frame.maxY }
+        for _ in 1...20 where gap() < 80 { sleep(6) }
+        sleep(3); shot("5-banner"); note("room below the Dig button: \(Int(gap())) points")
+        XCTAssertGreaterThan(gap(), 80, "The banner never arrived")
+        point(0, 0).withOffset(CGVector(dx: 60, dy: digButton.frame.maxY + 40)).tap(); sleep(15); shot("5-banner-tapped")
+        let browser = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari").state == .runningForeground
+        let covered = !digButton.exists || !digButton.isHittable
+        note("after tapping the banner: Safari opened \(browser), something covers the menu \(covered)")
+        XCTAssertTrue(browser || covered || app.state != .runningForeground, "Tapping the banner did nothing")
+    }
 }

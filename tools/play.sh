@@ -1,7 +1,7 @@
 #!/bin/bash
 # Plays the compiled app on GitHub's simulated iPhone. Started by .github/workflows/ios.yml: tools/play.sh play|ads
 #   play: a new player (first dig, privacy questions, upgrade, shop, restart), then the ads part.
-#   ads:  a returning player who has already answered the privacy questions: banner, then a refuel video.
+#   ads:  a returning player who has already answered the privacy questions: banner, refuel video, a tap on the banner.
 set -euo pipefail
 OUT="$RUNNER_TEMP/play"; mkdir -p "$OUT"; bad=0
 PHONE=$(cat "$RUNNER_TEMP/phone"); APP="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/App.app"; ID="$(node -p 'require("./capacitor.config.json").appId')"
@@ -41,4 +41,5 @@ echo "PHONE lines printed: $(wc -l < "$RUNNER_TEMP/app.log")"
 { grep -aiE 'google|admob|banner|reward|interstitial|terminat|fail|error|JS' "$RUNNER_TEMP/app.log" || true; } | cut -c1-330 | head -150 | sed 's/^/PHONE /'
 
 play testVideo
+play testBanner
 exit $bad
