@@ -1,4 +1,4 @@
-// Plays the real app on a simulated iPhone: digs, watches a Google test ad, opens the shop, restarts.
+// Plays the real app on a simulated iPhone. One test is a new player, the other watches a Google test video.
 // GitHub runs this on every push. Screenshots land in the folder named by PLAY_OUT.
 import XCTest
 
@@ -68,47 +68,53 @@ final class PlayTest: XCTestCase {
     override func setUp() { continueAfterFailure = false }
     override func tearDown() { shot("9-last-screen") }
 
+    /// Google's own message comes first and leads to Apple's tracking question.
+    private func answerPrompts() {
+        let next = button("Continue")
+        if next.waitForExistence(timeout: 45) { sleep(1); shot("4-google-message"); press(next); note("Google message shown") } else { note("Google message NOT shown") }
+        let refuse = springboard.alerts.buttons["Ask App Not to Track"]
+        if refuse.waitForExistence(timeout: 30) { shot("4-tracking-question"); refuse.tap(); note("tracking question shown and refused") } else { note("tracking question NOT shown") }
+    }
+
+    /// A brand new player: first dig, upgrade, shop, restart.
     func testPlay() throws {
         app.launch()
-        XCTAssertTrue(digButton.waitForExistence(timeout: 60), "The home screen never appeared")
-        sleep(2); shot("1-home")
-
+        XCTAssertTrue(digButton.waitForExistence(timeout: 90), "The home screen never appeared")
+        sleep(1); shot("1-home")
         XCTAssertEqual(dig("2-first-dig"), "results", "The first dig should go straight to the results")
         sleep(1); shot("3-first-result"); press(collect); note("first dig finished")
-
-        // Google's own message comes first and leads to Apple's tracking question.
-        let next = button("Continue")
-        if next.waitForExistence(timeout: 30) { sleep(1); shot("4-google-message"); press(next); note("Google message shown") } else { note("Google message NOT shown") }
-        let refuse = springboard.alerts.buttons["Ask App Not to Track"]
-        if refuse.waitForExistence(timeout: 30) { shot("4-tracking-question"); refuse.tap(); note("tracking prompt shown and refused") } else { note("tracking prompt NOT shown") }
+        answerPrompts()
         for _ in 1...4 where button("Fuel, level 0").exists { press(button("Fuel, level 0")); _ = button("Fuel, level 1").waitForExistence(timeout: 15) } // a busy Mac can swallow a tap
-        shot("5-bought-upgrade"); XCTAssertTrue(button("Fuel, level 1").exists, "The first dig should pay for an upgrade")
-        sleep(10) // the first test ads load
-
-        var watched = false
-        for n in 1...5 where !watched {
-            let end = dig()
-            let video = button("Half a tank, free")
-            if end == "empty", video.exists {
-                shot("5-out-of-fuel"); press(video); sleep(6); shot("6-video-ad"); note("dig \(n): video opened")
-                watched = closeAd()
-                shot("7-after-video"); note("video finished, digging again: \(watched)")
-                XCTAssertTrue(watched, "The dig did not resume after the video")
-                let more = Date().addingTimeInterval(60); while Date() < more, !collect.exists { sleep(1) }
-            } else if end == "empty" { note("dig \(n): no video on offer"); press(button("Finish dig")) }
-            XCTAssertTrue(collect.waitForExistence(timeout: 15), "No results after the dig")
-            press(collect); XCTAssertTrue(button("Museum").waitForExistence(timeout: 15), "Did not return home"); sleep(2)
-        }
-        note("rewarded video tested: \(watched)")
-        sleep(4); shot("8-home-with-banner")
+        shot("5-bought-upgrade"); XCTAssertTrue(button("Fuel, level 1").exists, "The first dig should pay for an upgrade"); note("upgrade bought")
 
         let best = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Best '")).firstMatch.label
-        press(button("Shop")); sleep(2); shot("8-shop"); note("shop open: \(button("Restore purchases").exists)")
-        XCTAssertTrue(button("Restore purchases").exists, "The shop did not open")
+        press(button("Shop")); XCTAssertTrue(button("Restore purchases").waitForExistence(timeout: 20), "The shop did not open"); sleep(1); shot("8-shop"); note("shop opened")
 
         app.terminate(); app.launch()
-        XCTAssertTrue(digButton.waitForExistence(timeout: 60), "The game did not start a second time"); sleep(2)
+        XCTAssertTrue(digButton.waitForExistence(timeout: 90), "The game did not start a second time"); sleep(1)
         let again = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Best '")).firstMatch.label
-        note("saved record before '\(best)' after '\(again)'"); XCTAssertEqual(best, again, "Progress was lost on restart")
+        note("record before restart '\(best)' and after '\(again)'"); XCTAssertEqual(best, again, "Progress was lost on restart")
+        XCTAssertTrue(button("Fuel, level 1").exists, "The upgrade was lost on restart")
+    }
+
+    /// A returning player (the build script puts a saved game in place first): watch a refuel video, close it, keep digging.
+    func testVideo() throws {
+        app.launch()
+        XCTAssertTrue(digButton.waitForExistence(timeout: 90), "The home screen never appeared")
+        answerPrompts(); sleep(20); shot("5-home-with-banner")
+        for n in 1...4 {
+            press(digButton)
+            XCTAssertTrue(button("Finish dig").waitForExistence(timeout: 90), "The dig never ended")
+            let video = button("Half a tank, free")
+            if video.exists {
+                shot("6-out-of-fuel"); press(video); note("dig \(n): video opened"); sleep(5); shot("6-video-ad")
+                let back = closeAd(); shot("7-after-video"); note("video closed, digging again: \(back)")
+                XCTAssertTrue(back, "The dig did not resume after the video"); return
+            }
+            note("dig \(n): no video ready yet"); press(button("Finish dig"))
+            XCTAssertTrue(collect.waitForExistence(timeout: 30), "No results after the dig"); press(collect)
+            XCTAssertTrue(digButton.waitForExistence(timeout: 30), "Did not return home"); sleep(15)
+        }
+        XCTFail("Google never delivered a test video")
     }
 }
