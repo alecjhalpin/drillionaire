@@ -25,9 +25,13 @@ Before launch, also paste Google's full SKAdNetwork list into `ios/App/App/Info.
 ## 5. Build it
 **With a Mac:** install the latest Xcode and Node 24, then `npm install`, `npm run ios`, `npm run ios:open`. Pick your team under Signing, plug in an iPhone and press Run.
 
-**Without a Mac:** put this folder in a GitHub repository. Every push compiles the app on GitHub's Macs. To send it to TestFlight, add these repository secrets, then open Actions, ios, Run workflow:
+**Without a Mac:** GitHub's Macs do it. Every push compiles the app, plays it on a simulated iPhone and saves screenshots (Actions tab, newest run, Artifacts). To send it to TestFlight, add these repository secrets, then open Actions, ios, Run workflow:
 - `APPLE_TEAM_ID`: developer.apple.com, Membership
 - `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`: App Store Connect, Users and Access, Integrations. Create an Admin key and paste in the whole .p8 file.
+
+Secrets are encrypted and stay hidden even while the repository is public. Never put the .p8 file in the repository itself.
+
+**When you make the repository private:** public repositories get free build time, private ones get a monthly allowance, and Mac time uses it up much faster. If you run short, remove the "Play it on a simulated iPhone" step from `.github/workflows/ios.yml`.
 
 ## 6. Test on a real iPhone before you submit
 Use TestFlight, where purchases are free.
@@ -42,6 +46,8 @@ Use TestFlight, where purchases are free.
 
 ## 7. Submit
 Copy, icon and screenshots are in `store/`. Attach the purchases to the first version or Apple will not review them. For App Privacy answers, follow Google's "App Store data disclosure" page for AdMob.
+
+**If Apple rejects it for a "non-public API"** and names `allowsInPlaceFiltering`: that comes from a helper package inside the AdMob plugin. The game never runs that code. Update `@capacitor-community/admob`, or say so in your reply to the reviewer.
 
 **Age rating.** Do not choose the Kids category, and answer the AdMob audience question honestly. The cartoon look may appeal to children. If you market it to under-13s, US law (COPPA) bars personalised ads, which cuts income a lot. Get advice if you plan to go that way.
 

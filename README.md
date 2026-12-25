@@ -26,3 +26,4 @@ Needs Node 24 or newer (older versions make npm silently install mismatched plug
 | `src/render.ts`, `src/sprites.ts` | Drawing |
 | `src/ui.ts` | Menus and HUD |
 | `src/platform/` | `ads.ts` (AdMob), `store.ts` (purchases), `native.ts` (saves, haptics, reminders), `mock.ts` (web stand-ins) |
+| `ios/PlayTest/` | Plays the app on a simulated iPhone. GitHub runs it on every push |
