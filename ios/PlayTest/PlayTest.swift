@@ -36,6 +36,35 @@ final class PlayTest: XCTestCase {
         shot("stuck"); XCTFail("The dig never ended"); return "stuck"
     }
 
+    /// Everything on screen whose label contains the text, with its position. Safe while the screen is changing.
+    private func find(_ text: String) -> [(label: String, frame: CGRect)] {
+        guard let root = try? app.snapshot() else { return [] }
+        var out: [(label: String, frame: CGRect)] = [], queue: [XCUIElementSnapshot] = [root]
+        while !queue.isEmpty {
+            let e = queue.removeFirst(); queue += e.children
+            if e.label.localizedCaseInsensitiveContains(text), e.frame.width > 0 { out.append((e.label, e.frame)) }
+        }
+        return out
+    }
+    private func tap(_ f: CGRect) { point(0, 0).withOffset(CGVector(dx: f.midX, dy: f.midY)).tap() }
+
+    /// Watches until the reward is granted, then closes the ad the way a player would. True when the dig is back.
+    private func closeAd() -> Bool {
+        let earned = Date().addingTimeInterval(50)
+        while Date() < earned, find("Reward granted").isEmpty { sleep(2) }
+        note("reward granted: \(!find("Reward granted").isEmpty)"); shot("7-reward-granted")
+        for n in 0..<12 {
+            if button("Pause").exists { return true }
+            let all = find("close")
+            if n == 0 { for c in all { note("close button '\(c.label)' at \(c.frame)") } }
+            if n < all.count { tap(all[all.count - 1 - n].frame); note("tapped close button \(all.count - 1 - n)") }
+            else { point(0.934, 0.084).tap(); note("tapped the visible cross") }
+            if n == 5 { print(app.debugDescription) }
+            sleep(3)
+        }
+        return button("Pause").exists
+    }
+
     override func setUp() { continueAfterFailure = false }
     override func tearDown() { shot("9-last-screen") }
 
@@ -62,11 +91,8 @@ final class PlayTest: XCTestCase {
             let video = button("Half a tank, free")
             if end == "empty", video.exists {
                 shot("5-out-of-fuel"); press(video); sleep(6); shot("6-video-ad"); note("dig \(n): video opened")
-                let limit = Date().addingTimeInterval(75)
-                while Date() < limit, !button("Pause").exists {
-                    let close = button("close"); if close.exists, close.isHittable { close.tap() }; sleep(2)
-                }
-                watched = button("Pause").exists; shot("7-after-video"); note("video finished, digging again: \(watched)")
+                watched = closeAd()
+                shot("7-after-video"); note("video finished, digging again: \(watched)")
                 XCTAssertTrue(watched, "The dig did not resume after the video")
                 let more = Date().addingTimeInterval(60); while Date() < more, !collect.exists { sleep(1) }
             } else if end == "empty" { note("dig \(n): no video on offer"); press(button("Finish dig")) }
