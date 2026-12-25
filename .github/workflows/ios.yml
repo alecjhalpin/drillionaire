@@ -1,5 +1,5 @@
 # Builds the iPhone app on GitHub's Macs, so you do not need to own one.
-#   Every push:           compiles the app to catch mistakes.
+#   Every push:           compiles the app and plays it on a simulated iPhone.
 #   Actions > ios > Run:  builds, signs and uploads to TestFlight.
 # The upload needs four repository secrets, explained in LAUNCH.md step 5.
 name: ios
@@ -13,14 +13,30 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm run ios
       - name: Compile
         if: github.event_name == 'push'
-        run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+        run: xcodebuild -quiet -project ios/App/App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" ONLY_ACTIVE_ARCH=NO ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+      - name: Play it on a simulated iPhone
+        if: github.event_name == 'push'
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/play"; mkdir -p "$OUT"
+          cp ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved "$OUT/" || true
+          PHONE=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;const k=Object.keys(d).filter(k=>/iOS/.test(k)&&d[k].some(p=>/^iPhone/.test(p.name))).sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).pop();const p=d[k].find(p=>/^iPhone \d+ Pro$/.test(p.name))||d[k].find(p=>/^iPhone/.test(p.name));console.error(k,p.name);console.log(p.udid)')
+          xcrun simctl boot "$PHONE"; xcrun simctl bootstatus "$PHONE" -b > /dev/null
+          xcrun simctl install "$PHONE" "$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/App.app"
+          export TEST_RUNNER_PLAY_OUT="$OUT" TEST_RUNNER_GAME_ID="$(node -p 'require("./capacitor.config.json").appId')"
+          xcodebuild test -project ios/PlayTest/PlayTest.xcodeproj -scheme PlayTest -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/pt"
+      - name: Save the screenshots
+        if: always() && github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with: { name: play, path: '${{ runner.temp }}/play', retention-days: 14, if-no-files-found: ignore }
       - name: Archive and upload to TestFlight
         if: github.event_name == 'workflow_dispatch'
         env:
