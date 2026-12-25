@@ -107,7 +107,7 @@ final class PlayTest: XCTestCase {
         sleep(4); shot("4-tracking-question"); for _ in 1...2 { point(0.5, 0.3).tap(); sleep(3) }
         sleep(35); shot("5-home-with-banner")
         for n in 1...4 {
-            point(0.5, 0.91).tap(); sleep(14)
+            press(digButton); sleep(14)
             XCTAssertTrue(button("Finish dig").waitForExistence(timeout: 60), "The dig never ended")
             let video = button("Half a tank, free")
             if video.exists {
